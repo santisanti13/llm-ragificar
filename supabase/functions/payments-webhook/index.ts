@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { type StripeEnv, verifyWebhook } from "../_shared/stripe.ts";
+import { grantedTier } from "./tier.ts";
 
 let _supabase: ReturnType<typeof createClient> | null = null;
 function db() {
@@ -18,14 +19,6 @@ function resolvePriceKey(item: any): string | undefined {
     ?? item?.price?.id;
 }
 
-function tierFromPrice(priceKey?: string): "free" | "starter" | "pro" | "enterprise" {
-  if (!priceKey) return "free";
-  if (priceKey.startsWith("starter")) return "starter";
-  if (priceKey.startsWith("pro")) return "pro";
-  if (priceKey.startsWith("enterprise")) return "enterprise";
-  return "free";
-}
-
 async function upsertSubscription(subscription: any, env: StripeEnv) {
   const userId = subscription.metadata?.userId;
   if (!userId) {
@@ -34,7 +27,8 @@ async function upsertSubscription(subscription: any, env: StripeEnv) {
   }
   const item = subscription.items?.data?.[0];
   const priceKey = resolvePriceKey(item);
-  const tier = tierFromPrice(priceKey);
+  // Solo se concede el plan de pago si Stripe confirma el cobro.
+  const tier = grantedTier(priceKey, subscription.status);
   const periodStart = item?.current_period_start ?? subscription.current_period_start;
   const periodEnd = item?.current_period_end ?? subscription.current_period_end;
 
