@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { sendTemplateEmail } from '../_shared/transactional-email-templates/send-email.ts'
+import { authenticateCronRequest } from '../_shared/cron-auth.ts'
 
 const SITE_URL = 'https://llm-ragificar.lovable.app'
 const NOTIFY_EMAIL = 'santiagojimenezvalero@gmail.com'
@@ -47,6 +48,10 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders })
   }
 
+  // Solo la tarea programada de la plataforma puede generar y publicar posts.
+  const denied = authenticateCronRequest(req)
+  if (denied) return denied
+
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
   const lovableKey = Deno.env.get('LOVABLE_API_KEY')!
@@ -64,7 +69,9 @@ Deno.serve(async (req) => {
   let forcedTopic: string | undefined
   try {
     const body = await req.json()
-    forcedTopic = body?.topic
+    if (typeof body?.topic === 'string' && body.topic.trim() && body.topic.length <= 200) {
+      forcedTopic = body.topic.trim()
+    }
   } catch {
     /* no body */
   }

@@ -307,7 +307,7 @@ O usa la URL directa con `Authorization: Bearer <api-key>`.
 | `create-checkout` | JWT manual | `verify_jwt=false`, pero exige Bearer token válido. |
 | `create-portal-session` | JWT manual | `verify_jwt=false`, pero exige Bearer token válido. |
 | `payments-webhook` | Stripe signature | Recibe eventos de Stripe. |
-| `generate-blog-post` | service_role / cron | Genera posts de blog cada 12 h. |
+| `generate-blog-post` | solo tarea programada (secreto de cron) | Genera posts de blog cada 12 h. |
 | `tts-blog` | JWT | TTS de post para el reproductor de audio. |
 | `send-transactional-email` | JWT | Envía emails transaccionales. |
 | `process-email-queue` | service_role | Procesa colas de emails vía `pgmq`. |
