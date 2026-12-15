@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Pause, Play, Volume2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
 const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
@@ -38,13 +40,13 @@ function chunkText(text: string, maxWords = 280): string[] {
   return chunks;
 }
 
-async function fetchChunkPcm(text: string, signal: AbortSignal): Promise<Uint8Array> {
+async function fetchChunkPcm(text: string, accessToken: string, signal: AbortSignal): Promise<Uint8Array> {
   const res = await fetch(`${SUPABASE_URL}/functions/v1/tts-blog`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       apikey: SUPABASE_PUBLISHABLE_KEY,
-      Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+      Authorization: `Bearer ${accessToken}`,
     },
     body: JSON.stringify({ text, voice: "nova" }),
     signal,
@@ -109,6 +111,7 @@ interface Props {
 }
 
 export default function BlogAudioPlayer({ title, contentMd }: Props) {
+  const { session } = useAuth();
   const [state, setState] = useState<"idle" | "loading" | "playing" | "paused">("idle");
   const [progress, setProgress] = useState({ chunk: 0, total: 0 });
   const [elapsed, setElapsed] = useState(0); // seconds played from start
@@ -166,6 +169,9 @@ export default function BlogAudioPlayer({ title, contentMd }: Props) {
   };
 
   const handlePlay = async () => {
+    // La narración es de pago: solo para usuarios con sesión iniciada
+    const accessToken = session?.access_token;
+    if (!accessToken) return;
     cancelledRef.current = false;
     setState("loading");
     setElapsed(0);
@@ -192,7 +198,7 @@ export default function BlogAudioPlayer({ title, contentMd }: Props) {
         const ac = new AbortController();
         abortRef.current = ac;
 
-        const pcm = await fetchChunkPcm(chunks[i], ac.signal);
+        const pcm = await fetchChunkPcm(chunks[i], accessToken, ac.signal);
         if (cancelledRef.current || !ctxRef.current) return;
 
         const buffer = pcmToAudioBuffer(ctxRef.current, pcm);
@@ -248,13 +254,18 @@ export default function BlogAudioPlayer({ title, contentMd }: Props) {
           <span className="text-[10px] uppercase tracking-[0.25em] font-bold">Escuchar</span>
         </div>
         <div className="flex-1 min-w-[120px] text-xs text-white/50 italic">
-          {state === "idle" && "Narración con voz orgánica"}
+          {state === "idle" && (session ? "Narración con voz orgánica" : "Disponible con tu cuenta gratuita")}
           {state === "loading" && "Preparando audio..."}
           {state === "playing" && progress.total > 0 && `Reproduciendo · ${progress.chunk}/${progress.total}`}
           {state === "paused" && "Pausado"}
         </div>
         <div className="flex items-center gap-2">
-          {state === "idle" && (
+          {state === "idle" && !session && (
+            <Link to="/auth" className="flex items-center gap-2 bg-[#D4FF00] text-black px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-[#AAFF00] transition-colors">
+              <Play className="w-3.5 h-3.5" /> Inicia sesión para escuchar
+            </Link>
+          )}
+          {state === "idle" && session && (
             <button onClick={handlePlay} className="flex items-center gap-2 bg-[#D4FF00] text-black px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-[#AAFF00] transition-colors">
               <Play className="w-3.5 h-3.5" /> Play
             </button>

@@ -34,9 +34,14 @@ async function hashApiKey(key: string): Promise<string> {
 function generateApiKey(): string {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
   const prefix = 'rag_';
+  // Aleatoriedad criptográfica (no Math.random): la clave no debe poder adivinarse.
+  // Se descartan los bytes >= 248 para que los 62 caracteres salgan con la misma probabilidad.
   let key = '';
-  for (let i = 0; i < 40; i++) {
-    key += chars.charAt(Math.floor(Math.random() * chars.length));
+  while (key.length < 40) {
+    const bytes = crypto.getRandomValues(new Uint8Array(64));
+    for (const b of bytes) {
+      if (b < 248 && key.length < 40) key += chars[b % chars.length];
+    }
   }
   return prefix + key;
 }

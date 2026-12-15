@@ -253,6 +253,16 @@ serve(async (req) => {
       });
     }
 
+    // The stored path must be inside the caller's own folder: this function reads storage with
+    // privileged credentials, so it must never follow a path that points at someone else's file.
+    if (typeof doc.file_path !== "string" || !doc.file_path.startsWith(`${userId}/`) ||
+        doc.file_path.split("/").includes("..")) {
+      return new Response(JSON.stringify({ error: "Forbidden: file does not belong to this account" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     await supabaseAdmin.from("documents").update({ status: "processing" }).eq("id", documentId);
 
     // Fetch project training config for chunk settings
@@ -273,6 +283,22 @@ serve(async (req) => {
       .from("documents").download(doc.file_path);
 
     if (downloadError) throw new Error(`Failed to download: ${downloadError.message}`);
+
+    // Plan file-size cap, checked against the real file (the declared size is not trusted)
+    const { data: tier } = await supabaseAdmin.rpc("get_effective_tier", { _user_id: userId });
+    const { data: limits } = await supabaseAdmin.rpc("get_tier_limits", { tier_name: tier ?? "free" });
+    const maxMb = Number((limits as { max_file_size_mb?: number } | null)?.max_file_size_mb ?? 5);
+    if (maxMb !== -1 && fileData.size > maxMb * 1024 * 1024) {
+      await supabaseAdmin.storage.from("documents").remove([doc.file_path]);
+      await supabaseAdmin.from("documents").update({
+        status: "error",
+        error_message: `El archivo supera el tamaño máximo de tu plan (${maxMb} MB).`,
+      }).eq("id", documentId);
+      return new Response(JSON.stringify({ error: "file_too_large", max_file_size_mb: maxMb }), {
+        status: 413,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     // Determine file type from extension
     const lowerName = doc.name.toLowerCase();

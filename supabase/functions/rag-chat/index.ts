@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { sanitizeChatMessages } from "../_shared/chat-messages.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -50,7 +51,10 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
-    const { projectId, messages, threadId: incomingThreadId } = await req.json();
+    const body = await req.json();
+    const { projectId, threadId: incomingThreadId } = body;
+    // Only user/assistant turns from the client; the system prompt always comes from the server
+    const messages = sanitizeChatMessages(body.messages);
 
     // Verify project ownership
     const { data: project, error: projectError } = await supabaseAdmin

@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { type StripeEnv, createStripeClient } from "../_shared/stripe.ts";
+import { isAllowedReturnUrl } from "../_shared/return-url.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -24,6 +25,7 @@ Deno.serve(async (req) => {
       returnUrl?: string; environment: StripeEnv;
     };
     if (environment !== "sandbox" && environment !== "live") throw new Error("Invalid environment");
+    if (returnUrl !== undefined && returnUrl !== null && !isAllowedReturnUrl(returnUrl)) throw new Error("Invalid returnUrl");
 
     const authHeader = req.headers.get("Authorization");
     const token = authHeader?.replace("Bearer ", "");

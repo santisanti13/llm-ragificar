@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import logoWhite from "@/assets/logo-white.png";
+import { csvCell } from "@/lib/csv";
 
 interface QueryLog {
   id: string;
@@ -119,12 +120,12 @@ const Analytics = () => {
     const headers = ["Fecha", "Proyecto", "Query", "Estado", "Latencia (ms)", "Tokens", "Error"];
     const rows = filteredLogs.map(log => [
       format(new Date(log.created_at), "yyyy-MM-dd HH:mm:ss"),
-      log.projects?.name || "N/A",
-      `"${log.query.replace(/"/g, '""')}"`,
+      csvCell(log.projects?.name || "N/A"),
+      csvCell(log.query),
       log.status,
       log.latency_ms.toString(),
       (log.tokens_used || 0).toString(),
-      log.error_message ? `"${log.error_message.replace(/"/g, '""')}"` : ""
+      log.error_message ? csvCell(log.error_message) : ""
     ]);
 
     const csvContent = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");

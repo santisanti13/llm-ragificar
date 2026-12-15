@@ -1,6 +1,7 @@
 // Public demo RAG endpoint for the landing page.
 // - Accepts multipart/form-data: file (txt/md/pdf, <=2MB) + question.
-// - Rate-limited to 5 calls per IP per UTC day via public.demo_usage.
+// - Limited to 5 calls per visitor per UTC day via public.demo_usage (atomic counter, keyed on the
+//   address the platform reports, never on a header the visitor can set).
 // - Lightweight: extracts text in-memory, stuffs as context, streams Gemini.
 // - Does NOT persist user content. Nothing is stored beyond the IP-hash counter.
 
@@ -17,6 +18,7 @@ const CHAT_MODEL = "google/gemini-2.5-flash";
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_CONTEXT_CHARS = 60_000;
 const DAILY_LIMIT = 5;
+const MAX_QUESTION_CHARS = 1000;
 
 async function sha256(input: string): Promise<string> {
   const buf = new TextEncoder().encode(input);
@@ -25,9 +27,13 @@ async function sha256(input: string): Promise<string> {
 }
 
 function getClientIp(req: Request): string {
+  // cf-connecting-ip is set by the platform edge and cannot be supplied by the caller
+  // (a request that carries it is rejected before it reaches this function).
+  const cf = req.headers.get("cf-connecting-ip")?.trim();
+  if (cf) return cf;
   const fwd = req.headers.get("x-forwarded-for");
   if (fwd) return fwd.split(",")[0].trim();
-  return req.headers.get("x-real-ip") || "unknown";
+  return "unknown";
 }
 
 async function extractPdfText(base64: string, apiKey: string): Promise<string> {
@@ -66,29 +72,12 @@ Deno.serve(async (req) => {
   }
 
   try {
-    // Rate limit
-    const ip = getClientIp(req);
-    const ipHash = await sha256(ip + ":" + (Deno.env.get("SUPABASE_JWKS") || "salt"));
-    const today = new Date().toISOString().slice(0, 10);
-    const admin = createClient(supabaseUrl, serviceKey);
-
-    const { data: existing } = await admin
-      .from("demo_usage")
-      .select("id, count")
-      .eq("ip_hash", ipHash)
-      .eq("day", today)
-      .maybeSingle();
-
-    if (existing && existing.count >= DAILY_LIMIT) {
-      return new Response(JSON.stringify({
-        error: `Has alcanzado el límite de ${DAILY_LIMIT} demos hoy. Crea una cuenta gratis para seguir probando.`,
-      }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-    }
-
     // Parse multipart
     const form = await req.formData();
-    const file = form.get("file") as File | null;
-    const question = (form.get("question") as string | null)?.trim();
+    const fileEntry = form.get("file");
+    const questionEntry = form.get("question");
+    const file = fileEntry instanceof File ? fileEntry : null;
+    const question = typeof questionEntry === "string" ? questionEntry.trim() : "";
 
     if (!file || !question) {
       return new Response(JSON.stringify({ error: "Falta archivo o pregunta" }), {
@@ -99,6 +88,27 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: "Archivo demasiado grande (máx 2MB)" }), {
         status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+
+    if (question.length > MAX_QUESTION_CHARS) {
+      return new Response(JSON.stringify({ error: `Pregunta demasiado larga (máx ${MAX_QUESTION_CHARS} caracteres)` }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Daily allowance: counted in one atomic step, before any paid AI call
+    const ip = getClientIp(req);
+    const ipHash = await sha256(ip + ":" + (Deno.env.get("SUPABASE_JWKS") || "salt"));
+    const admin = createClient(supabaseUrl, serviceKey);
+    const { data: usedCount, error: quotaError } = await admin.rpc("consume_demo_quota", {
+      _ip_hash: ipHash,
+      _daily_limit: DAILY_LIMIT,
+    });
+    if (quotaError) throw new Error("No se pudo comprobar el límite de la demo");
+    if (typeof usedCount !== "number") {
+      return new Response(JSON.stringify({
+        error: `Has alcanzado el límite de ${DAILY_LIMIT} demos hoy. Crea una cuenta gratis para seguir probando.`,
+      }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     // Extract text
@@ -121,13 +131,6 @@ Deno.serve(async (req) => {
       });
     }
     if (text.length > MAX_CONTEXT_CHARS) text = text.slice(0, MAX_CONTEXT_CHARS) + "\n[...truncado para la demo...]";
-
-    // Bump counter (best effort, before streaming)
-    if (existing) {
-      await admin.from("demo_usage").update({ count: existing.count + 1, updated_at: new Date().toISOString() }).eq("id", existing.id);
-    } else {
-      await admin.from("demo_usage").insert({ ip_hash: ipHash, day: today, count: 1 });
-    }
 
     // Stream answer
     const systemPrompt = `Eres el asistente de demo de RAGify. Responde EXCLUSIVAMENTE con la información del CONTEXTO. Si la respuesta no está en el contexto, di literalmente: "No encontré esa información en el documento que subiste." Sé conciso y en español.`;
@@ -197,7 +200,7 @@ Deno.serve(async (req) => {
       cancel() { reader.cancel(); },
     });
 
-    const remaining = DAILY_LIMIT - ((existing?.count ?? 0) + 1);
+    const remaining = Math.max(0, DAILY_LIMIT - usedCount);
     return new Response(stream, {
       headers: {
         ...corsHeaders,

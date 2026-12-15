@@ -113,8 +113,17 @@ export default function ProjectPage() {
     setUploading(true);
     setUploadProgress(0);
 
+    // Tamaño máximo por archivo según el plan (la base de datos y el procesado también lo comprueban)
+    const { data: usageStats } = await supabase.rpc('get_user_usage_stats', { user_uuid: user.id });
+    const maxMb = Number((usageStats as any)?.limits?.max_file_size_mb ?? 5);
+    let uploaded = 0;
+
     for (let i = 0; i < acceptedFiles.length; i++) {
       const file = acceptedFiles[i];
+      if (maxMb !== -1 && file.size > maxMb * 1024 * 1024) {
+        toast.error(`${file.name} supera el máximo de ${maxMb} MB de tu plan`);
+        continue;
+      }
       try {
         const filePath = `${user.id}/${id}/${Date.now()}_${file.name}`;
         const { error: uploadError } = await supabase.storage.from('documents').upload(filePath, file);
@@ -133,7 +142,11 @@ export default function ProjectPage() {
           .select()
           .single();
 
-        if (docError) throw docError;
+        if (docError) {
+          await supabase.storage.from('documents').remove([filePath]);
+          throw docError;
+        }
+        uploaded++;
 
         const { error: processError } = await supabase.functions.invoke('process-document', {
           body: { documentId: docData.id },
@@ -143,11 +156,11 @@ export default function ProjectPage() {
 
         setUploadProgress(((i + 1) / acceptedFiles.length) * 100);
       } catch (error: any) {
-        toast.error(`Error al subir ${file.name}`);
+        toast.error(error?.hint === 'file_too_large' && error?.message ? `${file.name}: ${error.message}` : `Error al subir ${file.name}`);
       }
     }
 
-    toast.success(`${acceptedFiles.length} documento(s) subido(s). Procesando...`);
+    if (uploaded > 0) toast.success(`${uploaded} documento(s) subido(s). Procesando...`);
     setUploading(false);
     fetchProjectData();
   }, [user, id]);

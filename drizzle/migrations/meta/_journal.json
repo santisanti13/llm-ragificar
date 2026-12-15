@@ -15,6 +15,13 @@
       "when": 1797348092089,
       "tag": "0001_enforce_project_limit_on_insert",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797348567161,
+      "tag": "0002_document_ownership_size_and_demo_quota",
+      "breakpoints": true
     }
   ]
 }

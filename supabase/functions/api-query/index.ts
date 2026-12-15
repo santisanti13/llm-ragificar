@@ -61,8 +61,9 @@ serve(async (req) => {
         });
       }
       for (const msg of messages) {
-        if (!msg.role || !["user", "assistant", "system"].includes(msg.role)) {
-          return new Response(JSON.stringify({ error: "Invalid message role" }), {
+        // The system role belongs to the server: callers may only send their turns and earlier answers
+        if (!msg || !["user", "assistant"].includes(msg.role)) {
+          return new Response(JSON.stringify({ error: "Invalid message role (allowed: user, assistant)" }), {
             status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
           });
         }

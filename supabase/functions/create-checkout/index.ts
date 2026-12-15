@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { type StripeEnv, createStripeClient } from "../_shared/stripe.ts";
 import { type CustomerApi, resolveOrCreateCustomer } from "./customer.ts";
+import { isAllowedReturnUrl } from "../_shared/return-url.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -24,15 +25,15 @@ Deno.serve(async (req) => {
 
   try {
     const body = await req.json();
-    const { priceId, quantity, returnUrl, environment } = body as {
+    const { priceId, returnUrl, environment } = body as {
       priceId: string;
-      quantity?: number;
       returnUrl: string;
       environment: StripeEnv;
     };
 
     if (!priceId || !/^[a-zA-Z0-9_-]+$/.test(priceId)) throw new Error("Invalid priceId");
-    if (!returnUrl) throw new Error("Missing returnUrl");
+    // Only addresses of this app: the customer must never be sent to another site after paying
+    if (!isAllowedReturnUrl(returnUrl)) throw new Error("Invalid returnUrl");
     if (environment !== "sandbox" && environment !== "live") throw new Error("Invalid environment");
 
     // Login required — anonymous checkouts cannot be linked to a user/tier
@@ -85,7 +86,8 @@ Deno.serve(async (req) => {
     }
 
     const session = await stripe.checkout.sessions.create({
-      line_items: [{ price: stripePrice.id, quantity: quantity || 1 }],
+      // One plan per checkout: the amount charged is never taken from the request
+      line_items: [{ price: stripePrice.id, quantity: 1 }],
       mode: isRecurring ? "subscription" : "payment",
       ui_mode: "embedded_page",
       return_url: returnUrl,
