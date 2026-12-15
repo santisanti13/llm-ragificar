@@ -166,7 +166,12 @@ export default function Dashboard() {
       setNewProject({ name: '', description: '' });
       fetchProjects();
     } catch (error: any) {
-      toast.error('Error al crear proyecto');
+      // La base de datos rechaza el alta cuando se supera el límite del plan
+      toast.error(
+        error?.hint === 'project_limit_reached' && error?.message
+          ? error.message
+          : 'Error al crear proyecto'
+      );
     } finally {
       setIsSubmitting(false);
     }

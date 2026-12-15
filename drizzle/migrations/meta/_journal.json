@@ -8,6 +8,13 @@
       "when": 1797343738326,
       "tag": "0000_effective_tier_requires_paid_live_subscription",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797348092089,
+      "tag": "0001_enforce_project_limit_on_insert",
+      "breakpoints": true
     }
   ]
 }
