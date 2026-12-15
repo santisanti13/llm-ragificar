@@ -12,7 +12,11 @@ import {
 import logo from '@/assets/logo.png';
 import logoWhite from '@/assets/logo-white.png';
 import LandingDemo from '@/components/LandingDemo';
+import HeroKnowledgeScene from '@/components/landing/HeroKnowledgeScene';
+import KnowledgeFlow from '@/components/landing/KnowledgeFlow';
+import AnimatedPrice from '@/components/landing/AnimatedPrice';
 import { useStripeCheckout } from '@/hooks/useStripeCheckout';
+import { useLandingMotion } from '@/hooks/useLandingMotion';
 
 
 export default function Index() {
@@ -21,6 +25,11 @@ export default function Index() {
   const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'yearly'>('monthly');
   const { user, loading } = useAuth();
   const { openCheckout, checkoutElement } = useStripeCheckout();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
+  const [activeFlowStep, setActiveFlowStep] = useState(0);
+
+  useLandingMotion(rootRef, progressRef, setActiveFlowStep, !loading);
 
   const handleSubscribe = (plan: 'starter' | 'pro') => {
     if (!user) {
@@ -58,7 +67,7 @@ export default function Index() {
   ];
 
   return (
-    <div className="min-h-screen bg-background">
+    <div ref={rootRef} className="min-h-screen overflow-clip bg-background">
       {/* Navigation - TinyFish style: clean, monospaced */}
       <nav className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-md border-b border-border">
         <div className="container mx-auto px-6 h-16 flex items-center justify-between">
@@ -101,6 +110,7 @@ export default function Index() {
 
           </div>
         </div>
+        <div ref={progressRef} className="absolute inset-x-0 bottom-[-1px] h-px origin-left scale-x-0 gradient-primary" aria-hidden="true" />
 
         {mobileMenuOpen && (
           <div id="mobile-menu" className="lg:hidden bg-background border-b border-border animate-fade-in">
@@ -123,37 +133,54 @@ export default function Index() {
         )}
       </nav>
 
-      {/* Hero Section - TinyFish style: massive typography */}
-      <section className="pt-32 pb-20 md:pt-40 md:pb-32 relative">
-        <div className="container mx-auto px-6">
-          {/* Small badge */}
-          <div className="mb-8">
-            <span className="inline-block font-mono text-xs tracking-widest px-4 py-2 rounded-full border border-primary/40 text-primary bg-primary/5">
+      {/* Hero: una interfaz viva para explicar el producto desde el primer pantallazo */}
+      <section className="hero-ambient relative overflow-hidden pb-20 pt-28 md:pb-28 md:pt-36">
+        <div className="hero-orb hero-orb-left" aria-hidden="true" />
+        <div className="hero-orb hero-orb-right" aria-hidden="true" />
+        <div className="container relative mx-auto px-6 text-center">
+          <div data-hero-badge className="mb-7">
+            <a href="#mcp" className="group inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-4 py-2 font-mono text-[10px] tracking-widest text-muted-foreground backdrop-blur-md transition-colors hover:border-primary/40 hover:text-primary md:text-xs">
+              <Sparkles className="h-3.5 w-3.5 text-primary" />
               RAG + MCP AS A SERVICE
-            </span>
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+            </a>
           </div>
 
-          {/* Giant headline */}
-          <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl font-semibold leading-[0.95] tracking-tight mb-8 font-display">
-            Convierte tus documentos en una <span className="text-gradient italic">API inteligente</span> — y en un <span className="text-gradient italic">servidor MCP</span> listo para tus agentes.
+          <h1 className="mx-auto mb-7 max-w-6xl font-display text-[clamp(2.75rem,7.6vw,7.4rem)] font-semibold leading-[0.94] tracking-[-0.045em]">
+            <span className="block overflow-hidden pb-1"><span data-hero-line className="block">Tu conocimiento,</span></span>
+            <span className="block overflow-hidden pb-2"><span data-hero-line className="text-gradient block italic">listo para razonar.</span></span>
           </h1>
 
 
-          {/* Subtitle - monospaced */}
-          <p className="font-mono text-sm md:text-base text-muted-foreground max-w-2xl mb-10 leading-relaxed">
-            RAGify ingiere tus PDFs, JSON, Markdown, HTML y CSV, los vectoriza y
-            los expone como un endpoint REST de RAG y como un servidor MCP nativo.
-            Tu conocimiento, accesible desde tu app, desde Claude, Cursor o cualquier agente — en minutos.
+          <p data-hero-copy className="mx-auto mb-9 max-w-2xl text-base leading-relaxed text-muted-foreground md:text-lg">
+            Convierte documentos en una API inteligente y en un servidor MCP nativo.
+            Respuestas con citas para tu app, Claude, Cursor y cualquier agente — en minutos.
           </p>
 
-          {/* CTA */}
-          <Button
-            size="lg"
-            className="gradient-primary h-14 px-10 font-mono text-sm tracking-wider rounded-none hover:opacity-90 transition-opacity"
-            onClick={() => navigate('/auth')}
-          >
-            EMPEZAR GRATIS →
-          </Button>
+          <div data-hero-actions className="flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <Button
+              size="lg"
+              data-magnetic
+              className="gradient-primary h-14 rounded-full px-8 font-mono text-xs tracking-wider shadow-glow transition-shadow hover:shadow-glow-lg"
+              onClick={() => navigate('/auth')}
+            >
+              EMPEZAR GRATIS <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+            <Button
+              size="lg"
+              variant="outline"
+              data-magnetic
+              className="h-14 rounded-full border-border bg-card/50 px-8 font-mono text-xs tracking-wider backdrop-blur-md hover:border-primary/40 hover:bg-primary/5"
+              onClick={() => document.querySelector('#demo')?.scrollIntoView({ behavior: 'smooth' })}
+            >
+              <Play className="mr-2 h-3.5 w-3.5 fill-current" /> VER DEMO EN VIVO
+            </Button>
+          </div>
+          <p data-hero-actions className="mt-5 font-mono text-[9px] tracking-[0.16em] text-muted-foreground md:text-[10px]">
+            SIN TARJETA · 100 CONSULTAS GRATIS · SETUP EN 3 MIN
+          </p>
+
+          <HeroKnowledgeScene />
 
         </div>
       </section>
@@ -164,7 +191,7 @@ export default function Index() {
       {/* Stats Section - 3 columns with large numbers */}
       <section className="py-16 border-b border-border">
         <div className="container mx-auto px-6">
-          <div className="grid grid-cols-3 divide-x divide-border">
+          <div className="grid grid-cols-3 divide-x divide-border" data-reveal-group>
             <StatBlock value="3 min" label="TIEMPO DE SETUP" />
             <StatBlock value="99.9%" label="UPTIME GARANTIZADO" />
             <StatBlock value="<100ms" label="LATENCIA PROMEDIO" />
@@ -175,12 +202,12 @@ export default function Index() {
       {/* Benefits Section - Numbered cards like TinyFish */}
       <section id="benefits" className="py-24 md:py-32">
         <div className="container mx-auto px-6">
-          <p className="font-mono text-xs tracking-widest text-muted-foreground mb-4">Qué Incluye</p>
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-16 max-w-2xl">
+          <p data-reveal className="font-mono text-xs tracking-widest text-muted-foreground mb-4">Qué Incluye</p>
+          <h2 data-reveal className="text-3xl md:text-4xl lg:text-5xl font-bold mb-16 max-w-2xl">
             Todo lo que necesitas para RAG en producción.
           </h2>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-px bg-border">
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-px bg-border" data-reveal-group>
             <BenefitCard
               number="01"
               title="Procesamiento de Documentos"
@@ -218,7 +245,7 @@ export default function Index() {
       {/* Manifesto Section - Por qué RAGify */}
       <section className="py-24 md:py-32 border-t border-border">
         <div className="container mx-auto px-6">
-          <div className="max-w-4xl">
+          <div className="max-w-4xl" data-reveal>
             <p className="font-mono text-xs tracking-widest text-primary mb-4">MANIFIESTO</p>
             <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 leading-[0.95]">
               RAGify nació de una frustración real.
@@ -278,18 +305,22 @@ export default function Index() {
       </section>
 
       {/* Interactive Demo */}
-      <LandingDemo />
+      <div data-reveal><LandingDemo /></div>
 
       {/* How It Works - Timeline style */}
       <section id="how-it-works" className="py-24 md:py-32 border-t border-border">
         <div className="container mx-auto px-6">
-          <p className="font-mono text-xs tracking-widest text-muted-foreground mb-4">Cómo Funciona</p>
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-20 max-w-3xl">
+          <p data-reveal className="font-mono text-xs tracking-widest text-muted-foreground mb-4">Cómo Funciona</p>
+          <h2 data-reveal className="text-3xl md:text-4xl lg:text-5xl font-bold mb-20 max-w-3xl">
             De cero a API.{' '}
             <span className="text-primary">3 pasos simples.</span>
           </h2>
 
-          <div className="space-y-0 border-t border-border">
+          <div className="grid items-start gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
+            <div className="lg:sticky lg:top-28" data-reveal>
+              <KnowledgeFlow activeStep={activeFlowStep} />
+            </div>
+            <div className="space-y-0 border-t border-border">
             <TimelineStep
               number="01"
               title="Sube"
@@ -311,6 +342,7 @@ export default function Index() {
               description="Copia tu endpoint y API key. Haz tu primera consulta en segundos con cualquier lenguaje."
               details={['Endpoint API REST', 'Streaming opcional', 'Documentación completa']}
             />
+            </div>
           </div>
         </div>
       </section>
@@ -319,7 +351,7 @@ export default function Index() {
       <section className="py-24 md:py-32 border-t border-border bg-muted/20">
         <div className="container mx-auto px-6">
           <div className="max-w-5xl mx-auto">
-            <div className="grid lg:grid-cols-2 gap-16 items-center">
+            <div className="grid lg:grid-cols-2 gap-16 items-center" data-reveal-group>
               <div>
                 <p className="font-mono text-xs tracking-widest text-primary mb-4">INTEGRACIÓN</p>
                 <h2 className="text-3xl md:text-4xl font-bold mb-6">Una llamada API.<br />Eso es todo.</h2>
@@ -380,7 +412,7 @@ console.log(data.answer);`}
       {/* MCP Section — Servidor MCP por proyecto */}
       <section id="mcp" className="py-24 md:py-32 border-t border-border">
         <div className="container mx-auto px-6">
-          <div className="max-w-5xl">
+          <div className="max-w-5xl" data-reveal>
             <p className="font-mono text-xs tracking-widest text-primary mb-4">MODEL CONTEXT PROTOCOL</p>
             <h2 className="text-3xl md:text-4xl lg:text-5xl font-semibold mb-6 leading-[0.95] font-display">
               Cada proyecto incluye un <span className="text-gradient italic">servidor MCP</span> nativo.
@@ -391,7 +423,7 @@ console.log(data.answer);`}
               JSON-RPC 2.0 autenticado por API key, listo para que tus agentes razonen sobre tus datos.
             </p>
 
-            <div className="grid md:grid-cols-3 gap-px bg-border mb-16">
+            <div className="grid md:grid-cols-3 gap-px bg-border mb-16" data-reveal-group>
               <McpToolCard
                 icon={<Search className="h-5 w-5" />}
                 name="search_knowledge"
@@ -464,8 +496,8 @@ console.log(data.answer);`}
       <section id="pricing" className="py-24 md:py-32 border-t border-border">
 
         <div className="container mx-auto px-6">
-          <p className="font-mono text-xs tracking-widest text-muted-foreground mb-4">Precios</p>
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4 max-w-2xl">
+          <p data-reveal className="font-mono text-xs tracking-widest text-muted-foreground mb-4">Precios</p>
+          <h2 data-reveal className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4 max-w-2xl">
             Empieza gratis. Escala cuando quieras.
           </h2>
           <p className="text-muted-foreground mb-8 max-w-xl">Sin sorpresas. Paga solo por lo que usas.</p>
@@ -489,7 +521,7 @@ console.log(data.answer);`}
             </button>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-px bg-border">
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-px bg-border" data-reveal-group>
             <PricingCard
               name="Free"
               price="0€"
@@ -541,7 +573,7 @@ console.log(data.answer);`}
             Preguntas frecuentes, respuestas directas.
           </h2>
 
-          <div className="max-w-3xl">
+          <div className="max-w-3xl" data-reveal>
             <Accordion type="single" collapsible className="space-y-0 border-t border-border">
               {[
                 { q: '¿Qué tipos de documentos puedo subir?', a: 'Soportamos PDF, TXT, Markdown (.md/.mdx), JSON/JSONL, CSV/TSV, HTML, XML, YAML, TOML, RST, RTF, logs y los formatos de código más comunes. Cada documento se procesa, fragmenta inteligentemente y vectoriza automáticamente.' },
@@ -567,9 +599,9 @@ console.log(data.answer);`}
       </section>
 
       {/* Final CTA - Big bold text */}
-      <section className="py-24 md:py-32 border-t border-border">
+      <section className="final-cta py-24 md:py-32 border-t border-border" data-footer-cta>
         <div className="container mx-auto px-6">
-          <div className="max-w-4xl">
+          <div className="max-w-4xl" data-reveal>
             <p className="font-mono text-xs tracking-widest text-muted-foreground mb-6">
               Todo gran producto de IA empieza con gran conocimiento
             </p>
@@ -710,7 +742,7 @@ function StatBlock({ value, label }: { value: string; label: string }) {
 
 function BenefitCard({ number, title, description }: { number: string; title: string; description: string }) {
   return (
-    <div className="bg-background p-8 md:p-10 group hover:bg-primary/5 transition-colors duration-300">
+    <div className="bg-background p-8 md:p-10 group hover:bg-primary/5 transition-colors duration-300" data-motion-card>
       <span className="font-mono text-xs text-muted-foreground">{number}</span>
       <h3 className="font-bold text-lg mt-4 mb-3 group-hover:text-primary transition-colors">{title}</h3>
       <p className="text-sm text-muted-foreground leading-relaxed">{description}</p>
@@ -722,7 +754,7 @@ function TimelineStep({ number, title, duration, description, details }: {
   number: string; title: string; duration: string; description: string; details: string[];
 }) {
   return (
-    <div className="grid grid-cols-12 border-b border-border py-8 md:py-12 group">
+    <div className="grid grid-cols-12 border-b border-border py-8 md:py-12 group" data-flow-step>
       <div className="col-span-1">
         <span className="font-mono text-xs text-muted-foreground">{number}</span>
       </div>
@@ -751,11 +783,11 @@ function PricingCard({ name, price, period, description, features, highlighted, 
   name: string; price: string; period: string; description: string; features: string[]; highlighted?: boolean; ctaLabel?: string; onCtaClick: () => void;
 }) {
   return (
-    <div className={`bg-background p-8 flex flex-col ${highlighted ? 'ring-1 ring-primary bg-primary/5' : ''}`}>
+    <div className={`bg-background p-8 flex flex-col ${highlighted ? 'ring-1 ring-primary bg-primary/5' : ''}`} data-motion-card>
       <div className="mb-8">
         <h3 className="font-mono text-xs tracking-widest mb-4">{name.toUpperCase()}</h3>
         <div className="flex items-baseline gap-1 mb-2">
-          <span className="text-3xl font-bold">{price}</span>
+          <AnimatedPrice value={price} />
           {period && <span className="text-muted-foreground text-sm">{period}</span>}
         </div>
         <p className="text-sm text-muted-foreground">{description}</p>
@@ -781,7 +813,7 @@ function PricingCard({ name, price, period, description, features, highlighted, 
 
 function McpToolCard({ icon, name, description }: { icon: React.ReactNode; name: string; description: string }) {
   return (
-    <div className="bg-background p-8 group hover:bg-primary/5 transition-colors duration-300">
+    <div className="bg-background p-8 group hover:bg-primary/5 transition-colors duration-300" data-motion-card>
       <div className="w-10 h-10 rounded-md bg-primary/10 text-primary flex items-center justify-center mb-4 group-hover:bg-primary/20 transition-colors">
         {icon}
       </div>

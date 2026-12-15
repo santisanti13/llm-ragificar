@@ -326,4 +326,99 @@
   .focus-ring {
     @apply outline-none ring-2 ring-primary/30 ring-offset-2 ring-offset-background;
   }
+
+  /* Landing motion system */
+  .hero-ambient {
+    background-image:
+      linear-gradient(to bottom, transparent 65%, hsl(var(--background)) 100%),
+      radial-gradient(circle at 50% 18%, hsl(var(--primary) / 0.075), transparent 38%);
+  }
+
+  .hero-ambient::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(to right, hsl(var(--border) / 0.28) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(var(--border) / 0.28) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, hsl(var(--foreground)), transparent 68%);
+    opacity: 0.32;
+  }
+
+  .hero-orb {
+    position: absolute;
+    width: 26rem;
+    height: 26rem;
+    border-radius: 9999px;
+    pointer-events: none;
+    filter: blur(100px);
+    opacity: 0.08;
+    background: hsl(var(--primary));
+  }
+
+  .hero-orb-left {
+    left: -15rem;
+    top: 12rem;
+  }
+
+  .hero-orb-right {
+    right: -16rem;
+    top: 30rem;
+    background: hsl(var(--accent));
+  }
+
+  .knowledge-shell::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 45%, hsl(var(--primary) / 0.08), transparent 36%);
+  }
+
+  .knowledge-grid {
+    background-image: radial-gradient(circle at 50% 50%, hsl(var(--primary) / 0.035), transparent 45%);
+  }
+
+  .final-cta {
+    background-image: radial-gradient(circle at 20% 50%, hsl(var(--primary) / 0.09), transparent 42%);
+    background-size: 200% 200%;
+  }
+
+  @media (max-width: 640px) {
+    .hero-ambient::before {
+      background-size: 44px 44px;
+    }
+
+    .hero-orb {
+      width: 16rem;
+      height: 16rem;
+      filter: blur(80px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    .animate-marquee,
+    .animate-ping,
+    .animate-pulse {
+      animation: none !important;
+    }
+
+    [data-hero-line],
+    [data-hero-badge],
+    [data-hero-copy],
+    [data-hero-actions],
+    [data-hero-scene],
+    [data-reveal],
+    [data-reveal-group] > * {
+      opacity: 1 !important;
+      transform: none !important;
+    }
+  }
 }
