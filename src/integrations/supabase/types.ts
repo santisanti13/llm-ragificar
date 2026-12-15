@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "13.0.5"
   }
   public: {
     Tables: {
@@ -21,6 +21,7 @@ export type Database = {
           request_count: number
           window_start: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id: string
           id?: string
@@ -57,6 +58,7 @@ export type Database = {
           tokens_used: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
           created_at?: string
@@ -116,6 +118,7 @@ export type Database = {
           topic: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           content_md: string
           created_at?: string
@@ -159,6 +162,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -198,6 +202,7 @@ export type Database = {
           ip_hash: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           count?: number
           created_at?: string
@@ -230,14 +235,15 @@ export type Database = {
           project_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           chunk_index: number
           content: string
           created_at?: string
           document_id: string
           embedding?: string | null
-          fts?: unknown
-          fts_es?: unknown
+          fts?: never
+          fts_es?: never
           id?: string
           metadata?: Json | null
           project_id: string
@@ -249,8 +255,8 @@ export type Database = {
           created_at?: string
           document_id?: string
           embedding?: string | null
-          fts?: unknown
-          fts_es?: unknown
+          fts?: never
+          fts_es?: never
           id?: string
           metadata?: Json | null
           project_id?: string
@@ -287,6 +293,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           chunk_count?: number | null
           created_at?: string
@@ -334,6 +341,7 @@ export type Database = {
           status: string
           template_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error_message?: string | null
@@ -366,6 +374,7 @@ export type Database = {
           transactional_email_ttl_minutes: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auth_email_ttl_minutes?: number
           batch_size?: number
@@ -394,6 +403,7 @@ export type Database = {
           token: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -422,6 +432,7 @@ export type Database = {
           project_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_hash: string
           created_at?: string
@@ -469,6 +480,7 @@ export type Database = {
           temperature: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           chunk_overlap?: number | null
           chunk_size?: number | null
@@ -516,6 +528,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -542,6 +555,7 @@ export type Database = {
           metadata: Json | null
           reason: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -568,6 +582,7 @@ export type Database = {
           tokens_used: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -606,6 +621,7 @@ export type Database = {
           question: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           answer: string
           created_at?: string
@@ -650,6 +666,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cancel_at_period_end?: boolean
           created_at?: string
