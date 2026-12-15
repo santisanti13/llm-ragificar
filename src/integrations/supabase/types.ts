@@ -706,6 +706,10 @@ export type Database = {
     Functions: {
       can_user_create_project: { Args: { user_uuid: string }; Returns: boolean }
       can_user_make_query: { Args: { user_uuid: string }; Returns: boolean }
+      get_effective_tier: {
+        Args: { _user_id: string }
+        Returns: Database["public"]["Enums"]["subscription_tier"]
+      }
       get_tier_limits: {
         Args: { tier_name: Database["public"]["Enums"]["subscription_tier"] }
         Returns: Json
